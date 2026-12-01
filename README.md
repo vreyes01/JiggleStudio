@@ -62,7 +62,7 @@ Para trabajar los detalles: **rueda del ratón** (o pellizco en pantalla táctil
 
 | Opción | Resultado |
 |---|---|
-| **GIF** | animación para compartir en cualquier sitio |
+| **GIF** | animación para compartir en cualquier sitio; tres niveles de calidad/peso, se genera sin conexión |
 | **WebM / MP4** | vídeo ligero (los formatos disponibles dependen de tu navegador) |
 | **Secuencia PNG (ZIP)** | un PNG por fotograma, con transparencia, para editores de vídeo |
 | **Captura PNG** | una imagen del fotograma actual |
@@ -84,7 +84,7 @@ Prueba rápida: pulsa **Cargar** y abre [`examples/personaje-demo.json`](example
 
 ## Preguntas frecuentes
 
-**¿Se suben mis imágenes a algún sitio?** No. Todo se procesa en tu navegador. La única conexión externa es la descarga de una librería (`gif.js`) la primera vez que exportas un GIF.
+**¿Se suben mis imágenes a algún sitio?** No. Todo se procesa en tu navegador y la app no necesita conexión a internet para funcionar, ni siquiera para exportar GIF.
 
 **La imagen no carga.** Usa PNG, JPG o WEBP. Los HEIC/HEIF del iPhone no son compatibles: conviértelos a JPG antes. Si el problema continúa, [abre una incidencia](https://github.com/vreyes01/JiggleStudio/issues) con el mensaje de error y el navegador.
 
@@ -93,6 +93,8 @@ Prueba rápida: pulsa **Cargar** y abre [`examples/personaje-demo.json`](example
 **La animación del bucle tiene un salto.** Baja la *Rigidez* o sube la *Amortiguación* de la zona que más se mueve y vuelve a calcular el bucle.
 
 **Auto no detectó bien el personaje.** Sube o baja el *Detalle del análisis* en la pestaña Escena, prueba con la imagen sin fondo o dibuja las zonas a mano. Siempre puedes editar lo que crea.
+
+**El GIF pesa demasiado.** En la pestaña Exportar elige *Calidad del GIF → Equilibrada* o *Pequeña* (paleta más reducida), baja el tamaño (por ejemplo 480 px) o los FPS, o acorta la duración. Para vídeo ligero usa WebM/MP4.
 
 **El GIF sale con bordes duros.** El formato GIF solo admite transparencia total o nula; usa la secuencia PNG o un vídeo WebM si necesitas bordes suaves.
 

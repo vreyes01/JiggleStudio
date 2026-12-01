@@ -40,7 +40,7 @@ const S = {
     loopDur: 4, fps: 30, warm: 6,
     radius: 70, strength: 1, dragMode: 'grab',
     autoDetail: 2, exciters: true, showZones: true, showMesh: false, showStats: false, preview: false,
-    expFormat: 'gif', expSize: 640, expBg: '#ffffff', expTransparent: false, expReps: 2, gifQuality: 8
+    expFormat: 'gif', expSize: 640, expBg: '#ffffff', expTransparent: false, expReps: 2, gifQuality: 'balanced'
   }
 };
 

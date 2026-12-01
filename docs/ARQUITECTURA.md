@@ -11,7 +11,8 @@ Aplicación de una sola página sin dependencias de ejecución. `scripts/build.m
 | `50-app.js` | imagen, layout/zoom/pan, horneado del bucle (`bakeLoop`, `Loop`), bucle principal `frame()` |
 | `55-auto.js` | modo Auto: máscara del sujeto, regiones por k-means en Lab, ojos, creación de zonas |
 | `60-ui.js` | historial (deshacer), zonas, punteros, superposición, paneles |
-| `70-export.js` | exportador fuera de pantalla, GIF, vídeo, ZIP propio, PNG, proyecto JSON |
+| `70-export.js` | exportador fuera de pantalla, flujo de exportación de GIF/vídeo, ZIP propio, PNG, proyecto JSON |
+| `72-gif.js` | codificador GIF propio (sin DOM): paleta global por mediana de corte, fotogramas diferenciales, LZW |
 | `80-boot.js` | iconos, enlaces de interfaz, atajos, arranque |
 
 ## Física (`World`)
@@ -50,7 +51,16 @@ Es heurístico: funciona mejor con fondo liso o PNG recortado. Las zonas resulta
 
 Al cargar, `sanitizeZone` valida y limita cada campo; las coordenadas se reescalan si `simSize` difiere.
 
+## Exportación de GIF
+
+`exportGIF` renderiza ~8 fotogramas repartidos por el bucle para construir **una paleta global** (mediana de corte sobre un histograma 5-5-5), y después codifica todos los fotogramas con `GifEncoder`:
+- **Opacos**: fotogramas diferenciales; solo se escribe el rectángulo que cambia y el resto va con el índice transparente («sin cambio», descarte 1). Un fotograma idéntico al anterior se fusiona sumando el retardo.
+- **Con transparencia**: cada fotograma recortado a su caja visible, descarte 2.
+- **Calidad** (`S.set.gifQuality`): *alta* = 255 colores sin pérdida; *equilibrada* = 128 colores + tolerancia 150; *pequeña* = 96 colores + tolerancia 400. La tolerancia deja sin tocar los píxeles cuyo color cambia de forma imperceptible respecto a lo ya mostrado (sin acumular deriva).
+- LZW con tabla por marcas (sin reasignar memoria por fotograma). Sin red, sin workers y sin librerías.
+
 ## Pruebas
 
 - `tests/unit/physics.test.mjs`: carga `10`, `20` y `30` en un `vm` aislado y comprueba estabilidad, retorno al reposo, periodicidad del bucle, sincronía y parpadeo.
-- `tests/e2e/app.test.mjs`: abre `dist/index.html` en Chromium y prueba arranque, carga de imagen, zoom, dibujo con zoom, modo Auto con bucle válido, proyectos y deshacer.
+- `tests/unit/gif.test.mjs`: codifica GIFs y los decodifica con un decodificador independiente (LZW, descartes, transparencia) para comparar píxeles.
+- `tests/e2e/app.test.mjs`: abre `dist/index.html` en Chromium y prueba arranque, carga de imagen, zoom, dibujo con zoom, modo Auto con bucle válido, proyectos, deshacer y exportación de GIF (opaco y transparente, sin red).

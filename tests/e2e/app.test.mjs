@@ -105,3 +105,22 @@ test('deshacer y rehacer devuelven el estado de las zonas', async () => {
   await page.keyboard.press('Control+Shift+z'); assert.equal(await n(), 1);
   assert.deepEqual(errors, []);
 });
+
+for (const transparent of [false, true]) {
+  test(`exportar GIF (${transparent ? 'con transparencia' : 'opaco'}) funciona sin red y genera un GIF válido`, async () => {
+    const { page, errors } = await newPage(browser);
+    await page.context().route(/^https?:/, r => r.abort());   // sin red: el codificador es propio
+    await loadImage(page, { w: 600, h: 600, alpha: transparent });
+    await page.evaluate(([t]) => {
+      const z = newZone('ellipse', { name: 'Pelo', type: 'free', cx: 500, cy: 260, w: 560, h: 260, feather: 30 }); applyPreset(z, 'viento');
+      S.zones = [z]; S.set.exciters = true; S.set.expFormat = 'gif'; S.set.expSize = 320; S.set.fps = 20; S.set.loopDur = 2; S.set.expTransparent = t;
+      markPhys(); setMode('loop');
+    }, [transparent]);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.evaluate(() => doExport())]);
+    const path = await dl.path(), { readFileSync } = await import('node:fs'), buf = readFileSync(path);
+    assert.equal(buf.slice(0, 6).toString(), 'GIF89a'); assert.equal(buf[buf.length - 1], 0x3B);
+    assert.ok(buf.length > 2000 && buf.length < 4e6, 'tamaño ' + buf.length);
+    assert.match(dl.suggestedFilename(), /\.gif$/);
+    assert.deepEqual(errors, []);
+  });
+}

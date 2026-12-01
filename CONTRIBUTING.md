@@ -17,6 +17,6 @@ npm run dev                         # http://localhost:5173, se reconstruye al g
 
 ## Convenciones
 - Los módulos de `src/js/` comparten un único ámbito global (se concatenan en orden alfabético, `10-…` a `80-…`). Un archivo solo puede usar lo definido en archivos con número menor o en funciones que se invoquen más tarde.
-- Interfaz y comentarios en español. Sin dependencias externas salvo `gif.js` (se carga bajo demanda desde un CDN al exportar GIF).
+- Interfaz y comentarios en español. Sin dependencias externas ni peticiones de red en tiempo de ejecución (el GIF se codifica con `src/js/72-gif.js`).
 - La física es determinista: no uses `Math.random()` en el paso de simulación; el bucle perfecto depende de ello.
 - Cada cambio en física, zonas o exportación debe tener una prueba en `tests/unit` o `tests/e2e`.

@@ -1,5 +1,5 @@
 /* =====================================================================
-   7. EXPORTACIÓN · GIF (gif.js desde CDN), WebM/MP4 (MediaRecorder),
+   7. EXPORTACIÓN · GIF (codificador propio, ver 72-gif.js), WebM/MP4 (MediaRecorder),
       secuencia PNG en ZIP (escritor ZIP propio), captura PNG, proyecto JSON
    ===================================================================== */
 let exportBusy = false, busyCancel = false;
@@ -89,62 +89,36 @@ async function doExport() {
   }
 }
 
-function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.append(s); });
-}
-const GIF_SRCS = [
-  ['https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js', 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js'],
-  ['https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js', 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js']
-];
-let gifLib = null;
-async function loadGifLib() {
-  if (gifLib) return gifLib;
-  for (const [js, worker] of GIF_SRCS) {
-    try {
-      if (!window.GIF) await loadScript(js);
-      const blob = await (await fetch(worker)).blob();               // el worker debe ser del mismo origen → blob URL
-      gifLib = { GIF: window.GIF, workerURL: URL.createObjectURL(blob) }; return gifLib;
-    } catch (_) { /* probar el siguiente CDN */ }
-  }
-  throw new Error('no se pudo cargar la librería GIF (¿sin conexión?). Prueba WebM, MP4 o PNG.');
-}
-/** Color clave para la transparencia de 1 bit del GIF: el que menos aparece en la imagen. */
-function pickKeyColor() {
-  const c = document.createElement('canvas'); c.width = c.height = 48;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(S.img.work, 0, 0, 48, 48);
-  const d = g.getImageData(0, 0, 48, 48).data; let best = 0x00ff00, bc = 1e9;
-  for (const k of [0x00ff00, 0xff00ff, 0x00ffff, 0xffff00, 0xff0000, 0x0000ff, 0xff8000, 0x8000ff]) {
-    const kr = k >> 16 & 255, kg = k >> 8 & 255, kb = k & 255; let n = 0;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const a = d[i] - kr, b = d[i + 1] - kg, e = d[i + 2] - kb; if (a * a + b * b + e * e < 4000) n++; }
-    if (n < bc) { bc = n; best = k; }
-  }
-  return best;
-}
+/** Niveles de calidad del GIF: nº de colores de la paleta global y tolerancia de color de los fotogramas diferenciales (0 = sin pérdida). */
+const GIF_Q = { high: { colors: 255, tol: 0 }, balanced: { colors: 128, tol: 150 }, small: { colors: 96, tol: 400 } };
+/** GIF con el codificador propio (src/js/72-gif.js): paleta global, fotogramas diferenciales, sin red ni librerías. */
 async function exportGIF() {
-  busySet(0.35, 'Cargando librería GIF…');
-  const lib = await loadGifLib(); chkCancel();
   const T = Loop.T, fps = Math.min(S.set.fps, 50), n = Math.max(2, Math.round(T * fps));
-  const ex = makeExporter(S.set.expSize);
-  const transparent = wantTransparent(), key = transparent ? pickKeyColor() : null;
-  const gif = new lib.GIF({ workers: 2, quality: S.set.gifQuality, width: ex.W, height: ex.H, workerScript: lib.workerURL, repeat: 0, transparent: key, background: S.set.expBg });
+  const ex = makeExporter(S.set.expSize), transparent = wantTransparent(), bg = transparent ? null : S.set.expBg;
+  const grab = k => ex.atTime(k * T / n, bg) && ex.g.getImageData(0, 0, ex.W, ex.H).data;
   try {
-    let prevCs = 0;
+    // 1) paleta global a partir de ~8 fotogramas repartidos por el bucle (se guardan para no renderizarlos dos veces)
+    const nSample = Math.min(n, 8), sampleK = Array.from({ length: nSample }, (_, i) => Math.floor(i * n / nSample));
+    const keep = ex.W * ex.H <= 1.6e6, cache = new Map(), samples = [];
+    for (let i = 0; i < sampleK.length; i++) {
+      chkCancel(); busySet(0.35 + 0.07 * i / nSample, 'Analizando colores…');
+      const d = grab(sampleK[i]); samples.push(d); if (keep) cache.set(sampleK[i], d);
+      await nextTick();
+    }
+    const q = GIF_Q[S.set.gifQuality] || GIF_Q.balanced, palette = gifBuildPalette(samples, q.colors); samples.length = 0;
+    // 2) codificación fotograma a fotograma
+    const enc = new GifEncoder({ w: ex.W, h: ex.H, palette, transparent, tolerance: q.tol });
+    let prevCs = 0, bytes = 0;
     for (let k = 0; k < n; k++) {
       chkCancel();
-      const cv = ex.atTime(k * T / n, transparent ? null : S.set.expBg);
-      const cs = Math.round((k + 1) * 100 * T / n), delay = Math.max(20, (cs - prevCs) * 10); prevCs = cs;
-      if (transparent) {
-        const id = ex.g.getImageData(0, 0, ex.W, ex.H), d = id.data, kr = key >> 16 & 255, kg = key >> 8 & 255, kb = key & 255;
-        for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i] = kr; d[i + 1] = kg; d[i + 2] = kb; } d[i + 3] = 255; }
-        gif.addFrame(id, { delay, dispose: 2 });
-      } else gif.addFrame(cv.getContext('2d'), { copy: true, delay });
-      if ((k & 3) === 3) { busySet(0.35 + 0.3 * k / n, `Preparando fotogramas… ${k + 1}/${n}`); await nextTick(); }
+      const d = cache.get(k) || grab(k); cache.delete(k);
+      const cs = Math.round((k + 1) * 100 * T / n), delay = Math.max(2, cs - prevCs); prevCs = cs;
+      bytes += enc.addFrame(d, delay);
+      if ((k & 1) === 1 || k === n - 1) { busySet(0.42 + 0.58 * (k + 1) / n, `Codificando GIF… ${k + 1}/${n}`); await nextTick(); }
     }
-    const blob = await new Promise((res, rej) => {
-      gif.on('progress', p => { busySet(0.65 + 0.35 * p, 'Codificando GIF… ' + Math.round(p * 100) + '%'); if (busyCancel) { try { gif.abort(); } catch (_) {} rej(CANCEL); } });
-      gif.on('finished', res); gif.on('abort', () => rej(CANCEL)); gif.render();
-    });
-    downloadBlob(blob, baseName() + '.gif'); toast(`GIF exportado (${(blob.size / 1048576).toFixed(1)} MB)`, 'ok');
+    const blob = new Blob([enc.finish(0)], { type: 'image/gif' });
+    downloadBlob(blob, baseName() + '.gif');
+    toast(`GIF exportado · ${enc.frames.length} fotogramas · ${blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + ' MB' : Math.round(blob.size / 1024) + ' KB'}`, 'ok');
   } finally { ex.destroy(); }
 }
 
@@ -225,7 +199,7 @@ async function exportPNGZip() {
 /* =====================================================================
    PROYECTO · guardar y cargar (JSON)
    ===================================================================== */
-const SAVED_SETTINGS = ['meshN', 'iters', 'loopDur', 'fps', 'warm', 'radius', 'strength', 'dragMode', 'exciters', 'expFormat', 'expSize', 'expBg', 'expTransparent', 'expReps', 'autoDetail'];
+const SAVED_SETTINGS = ['meshN', 'iters', 'loopDur', 'fps', 'warm', 'radius', 'strength', 'dragMode', 'exciters', 'expFormat', 'expSize', 'expBg', 'expTransparent', 'expReps', 'autoDetail', 'gifQuality'];
 async function saveProject() {
   if (!S.img) return;
   let include = false;

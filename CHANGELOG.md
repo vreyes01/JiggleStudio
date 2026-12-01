@@ -4,6 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ## [Sin publicar]
 
+### Mejorado
+- **Exportación de GIF rehecha** con un codificador propio: paleta global (sin parpadeo de color), fotogramas diferenciales, LZW optimizado, tres niveles de calidad y **sin dependencias de red** (antes cargaba `gif.js` desde un CDN).
+
 ### Cambiado
 - El botón **Auto** ya no cambia automáticamente al modo Bucle: conserva el modo actual.
 

@@ -521,14 +521,16 @@ function buildExportPane() {
   refreshInfo(); pane._refreshInfo = refreshInfo;
   const reps = slider({ label: 'Repeticiones del bucle (video)', min: 1, max: 8, step: 1, value: st.expReps, fmt: v => v + '×', onInput: v => st.expReps = v });
   const transp = checkField('Fondo transparente (GIF y PNG)', st.expTransparent, v => st.expTransparent = v, 'En vídeo siempre se usa el color de fondo. En GIF la transparencia es de 1 bit (sin semitransparencias).');
-  const syncReps = () => reps.style.display = (st.expFormat === 'webm' || st.expFormat === 'mp4') ? '' : 'none';
+  const gifQ = selectField('Calidad del GIF', [['high', 'Alta (255 colores, sin pérdida)'], ['balanced', 'Equilibrada (128 colores, ~20 % menos)'], ['small', 'Pequeña (96 colores, ~45 % menos)']], st.gifQuality, v => st.gifQuality = v,
+    'El GIF es un formato pesado. «Alta» conserva todos los colores; «Equilibrada» y «Pequeña» reducen la paleta y omiten cambios de color imperceptibles. Para menos peso también ayudan bajar el tamaño o los FPS.');
+  const syncReps = () => { reps.style.display = (st.expFormat === 'webm' || st.expFormat === 'mp4') ? '' : 'none'; gifQ.style.display = st.expFormat === 'gif' ? '' : 'none'; };
   pane.append(section('Bucle a exportar', info,
     el('p', { class: 'note' }, 'La duración y los FPS se ajustan en la barra inferior. La animación exportada es el bucle perfecto calculado con los excitadores de cada zona.')));
   pane.append(section('Formato',
     selectField('Formato', fmts, st.expFormat, v => { st.expFormat = v; syncReps(); }),
     selectField('Tamaño (lado mayor)', [[360, '360 px'], [480, '480 px'], [640, '640 px'], [720, '720 px'], [960, '960 px'], [1080, '1080 px'], [2048, 'Original (máx. 2048)']], st.expSize, v => st.expSize = +v, 'GIF y secuencias grandes consumen mucha memoria.'),
     el('div', { class: 'fld' }, el('label', null, 'Color de fondo'), el('input', { type: 'color', value: st.expBg, oninput: e => st.expBg = e.target.value })),
-    transp, reps));
+    gifQ, transp, reps));
   syncReps();
   pane.append(el('div', { class: 'btnrow' },
     el('button', { class: 'btn primary', style: 'flex:1', onclick: () => doExport() }, icon('download'), 'Exportar bucle'),
