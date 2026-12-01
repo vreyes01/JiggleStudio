@@ -52,15 +52,16 @@ test('una zona dibujada con zoom queda donde está el cursor', async () => {
   assert.deepEqual(errors, []);
 });
 
-test('modo Auto detecta zonas (cuerpo/regiones y ojos) y calcula un bucle válido', async () => {
+test('modo Auto detecta zonas (cuerpo/regiones y ojos), no cambia de modo y el bucle posterior es válido', async () => {
   const { page, errors } = await newPage(browser);
   await loadImage(page, { alpha: true });
   await page.click('#btnAuto'); await page.waitForTimeout(500);
   const z = await page.evaluate(() => __jiggle.S.zones.map(z => z.name));
   assert.ok(z.length >= 3, 'zonas: ' + z);
   assert.ok(z.some(n => /Ojo/.test(n)), 'sin ojos: ' + z);
+  assert.equal(await page.evaluate(() => __jiggle.S.mode), 'live', 'Auto no debe cambiar de modo');
+  await page.evaluate(() => setMode('loop'));
   await page.waitForFunction(() => __jiggle.Loop.valid, null, { timeout: 120000 });
-  assert.equal(await page.evaluate(() => __jiggle.S.mode), 'loop');
   const res = await page.evaluate(() => __jiggle.Loop.residual); assert.ok(res < 1.5, 'el bucle no cierra: residuo ' + res + ' px');
   assert.deepEqual(errors, []);
 });

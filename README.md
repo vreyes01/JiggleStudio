@@ -15,7 +15,7 @@ Funciona en Chrome, Edge, Firefox y Safari recientes, en ordenador, tablet y mó
 
 1. **Abre una imagen**: pulsa *Abrir imagen* o arrástrala a la ventana (PNG, JPG o WEBP; los PNG con fondo transparente se respetan).
 2. Pulsa **Auto**. La app detecta el personaje, separa pelo, rostro y ropa, encuentra los ojos y crea las zonas con su movimiento.
-3. Mira el resultado. Se activa el modo **Bucle**: una animación que se repite sin saltos.
+3. Mira el resultado: las zonas ya se mueven en el modo en que estés. Si quieres una animación que se repita sin saltos, cambia a **Bucle**.
 4. Pulsa **Exportar** y elige el formato.
 
 > Auto funciona mejor con personajes sobre **fondo liso** o PNG recortados. Con fondos muy cargados puede equivocarse: en ese caso dibuja las zonas a mano (siguiente sección).

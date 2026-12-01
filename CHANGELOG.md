@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Cambiado
+- El botón **Auto** ya no cambia automáticamente al modo Bucle: conserva el modo actual.
+
 ## [1.0.0] — 2026-12-01
 
 ### Añadido

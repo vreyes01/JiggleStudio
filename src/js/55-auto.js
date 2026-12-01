@@ -366,7 +366,7 @@ const Auto = (() => {
     return { zones, notes, appendages: comps.length, eyes: !!eyes };
   }
 
-  /** Aplica el resultado: reemplaza o añade las zonas y activa el bucle. */
+  /** Aplica el resultado: reemplaza las zonas (el modo actual, tiempo real o bucle, no cambia). */
   async function run() {
     if (!S.img) { toast('Carga una imagen primero.', 'err'); return; }
     if (S.zones.length && !(await askConfirm('Modo automático', 'Se reemplazarán las zonas actuales por las que detecte la imagen. Puedes deshacer con Ctrl+Z.'))) return;
@@ -377,7 +377,7 @@ const Auto = (() => {
     S.zones = res.zones; S.selId = res.zones[0].id;
     markPhys(); commit(); refreshAll();
     S.set.exciters = true;
-    if (S.mode !== 'loop') setMode('loop'); else scheduleBake(30);
+    if (S.mode === 'loop') scheduleBake(30);   // en tiempo real las zonas se animan al instante; el bucle solo se recalcula si ya estás en él
     toast(`Auto: ${res.zones.length} zonas${res.detailed ? ' por regiones de color' : ' · ' + res.appendages + ' apéndice(s)'}${res.eyes ? ' · ojos' : ''}` + (res.notes.length ? ' · ' + res.notes[0] : ''), 'ok');
   }
   return { analyze, run };
