@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="generator" content="Jiggle Studio __APP_VERSION__">
+<title>Jiggle Studio · Anima imágenes con física de gelatina</title>
+<!-- @inject:css -->
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== BARRA SUPERIOR ===== -->
+  <header id="top">
+    <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="stroke:#fff"><path d="M4 15c2-6 4-9 8-9s6 3 8 9"/><path d="M3 18c3 2 6 2 9 0s6-2 9 0"/></svg></div><span><b>Jiggle</b> Studio</span></div>
+    <div class="grp hide-prev">
+      <button class="btn" id="btnOpen" title="Abrir imagen (PNG, JPG, WEBP)"><svg class="i" data-i="image"></svg><span class="lbl">Imagen</span></button>
+    </div>
+    <div class="seg" id="modeSeg" title="Modo de animación">
+      <button data-mode="live" class="on">Tiempo real</button><button data-mode="loop">Bucle</button>
+    </div>
+    <div class="grp hide-prev">
+      <button class="btn icon" id="btnUndo" title="Deshacer (Ctrl+Z)"><svg class="i" data-i="undo"></svg></button>
+      <button class="btn icon" id="btnRedo" title="Rehacer (Ctrl+Mayús+Z)"><svg class="i" data-i="redo"></svg></button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn" id="btnAuto" title="Detecta zonas y anima la imagen automáticamente"><svg class="i" data-i="sparkles"></svg><span class="lbl wide">Auto</span></button>
+      <button class="btn" id="btnZones" aria-pressed="true" title="Mostrar / ocultar zonas"><svg class="i" data-i="zones"></svg><span class="lbl wide">Zonas</span></button>
+      <button class="btn" id="btnPreview" title="Vista previa final sin overlays"><svg class="i" data-i="eye"></svg><span class="lbl wide">Vista previa</span></button>
+    </div>
+    <div class="grp right hide-prev">
+      <button class="btn" id="btnSave" title="Guardar proyecto (JSON)"><svg class="i" data-i="save"></svg><span class="lbl wide">Guardar</span></button>
+      <button class="btn" id="btnLoad" title="Cargar proyecto (JSON)"><svg class="i" data-i="folder"></svg><span class="lbl wide">Cargar</span></button>
+      <button class="btn" id="btnShot" title="Captura PNG del fotograma actual"><svg class="i" data-i="camera"></svg><span class="lbl wide">Captura PNG</span></button>
+      <button class="btn primary" id="btnExport" title="Exportar animación"><svg class="i" data-i="download"></svg><span class="lbl">Exportar</span></button>
+      <button class="btn icon" id="btnPanel" title="Mostrar / ocultar panel de parámetros"><svg class="i" data-i="sidebar"></svg></button>
+    </div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+    <input type="file" id="fileProj" accept=".json,application/json" hidden>
+  </header>
+
+  <!-- ===== HERRAMIENTAS ===== -->
+  <nav id="tools" aria-label="Herramientas"></nav>
+
+  <!-- ===== ESCENARIO ===== -->
+  <main id="stage">
+    <div id="wrap"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+    <div id="stats"></div>
+    <div id="hint"></div>
+    <div id="polyBar" hidden>
+      <button class="btn primary sm" id="polyOk">Cerrar forma ✓</button>
+      <button class="btn sm" id="polyCancel">Cancelar ✕</button>
+    </div>
+    <div id="bakebar" hidden><span id="bakeText">Calculando bucle…</span><div class="bar"><i></i></div></div>
+    <button class="btn" id="exitPrev" hidden><svg class="i" data-i="eye"></svg><span>Salir de la vista previa</span></button>
+    <div id="zoomBar">
+      <button class="btn" id="zoomOut" title="Alejar (-)">−</button>
+      <span id="zoomVal" title="Zoom actual">100%</span>
+      <button class="btn" id="zoomIn" title="Acercar (+)">+</button>
+      <button class="btn" id="zoomFit" title="Ajustar a la ventana (0)">Ajustar</button>
+    </div>
+    <div id="empty"><div class="eb"><svg class="i" data-i="image" style="width:40px;height:40px;opacity:.6"></svg><h2>Abre una imagen para empezar</h2><p>Arrastra un PNG, JPG o WEBP aquí, o pulsa el botón.</p><button class="btn pri" id="emptyOpen">Abrir imagen</button></div></div>
+    <div id="dropzone" hidden>Suelta tu imagen aquí</div>
+  </main>
+
+  <!-- ===== PANEL LATERAL ===== -->
+  <aside id="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="zone" class="on">Zona</button>
+      <button data-tab="scene">Escena</button>
+      <button data-tab="export">Exportar</button>
+    </div>
+    <div class="pbody">
+      <section class="pane on" id="pane-zone"></section>
+      <section class="pane" id="pane-scene"></section>
+      <section class="pane" id="pane-export"></section>
+    </div>
+  </aside>
+
+  <!-- ===== REPRODUCCIÓN ===== -->
+  <footer id="bot">
+    <div class="bgrp">
+      <button class="btn icon" id="btnPlay" title="Reproducir / pausar (Espacio)"><svg class="i" data-i="pause"></svg></button>
+      <button class="btn icon" id="btnReset" title="Reiniciar"><svg class="i" data-i="reset"></svg></button>
+      <button class="btn" id="btnShake" title="Sacudir al azar"><svg class="i" data-i="shake"></svg><span class="lbl">Sacudir</span></button>
+    </div>
+    <label class="tgl on" id="tglExc" title="Aplicar los excitadores de cada zona también en tiempo real"><span class="sw"></span>Excitadores</label>
+    <div class="mini" title="Velocidad de reproducción">Velocidad
+      <select id="selSpeed" style="width:78px"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+    </div>
+    <div class="mini" title="Duración del bucle">Duración <input type="range" id="rngDur" min="1" max="20" step="0.5" value="4"><output id="outDur">4 s</output></div>
+    <div class="mini" title="Fotogramas por segundo (exportación)">FPS <input type="range" id="rngFps" min="12" max="60" step="1" value="30"><output id="outFps">30</output></div>
+    <div id="timeline"><input type="range" id="rngTime" min="0" max="1000" step="1" value="0"><span id="timeText">0.00 s</span></div>
+  </footer>
+</div>
+
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="btnrow" id="dlgB"></div></dialog>
+<dialog id="busy"><div id="busyBox"><h3 id="busyT">Procesando…</h3><p id="busyP" style="margin-bottom:10px"></p><div class="meter"><i id="busyBar"></i></div><div class="btnrow" style="margin-top:14px"><button class="btn sm" id="busyCancel">Cancelar</button></div></div></dialog>
+<div id="toast"></div>
+
+<!-- @inject:js -->
+</body>
+</html>

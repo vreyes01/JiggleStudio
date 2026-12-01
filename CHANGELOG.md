@@ -1,0 +1,17 @@
+# Changelog
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
+
+## [1.0.0] — 2026-12-01
+
+### Añadido
+- Animación de imágenes con física de gelatina: malla ~60×60 (configurable), Verlet/XPBD con restricciones estructurales, de cizalla, de flexión y de volumen.
+- Zonas: círculo, rectángulo, elipse, polígono y lazo; libres o ancla; rigidez, amortiguación, masa, rebote y borde suave por zona.
+- Presets: Gelatina, Resorte, Péndulo, Respiración, Viento, Latido, **Parpadeo** y **Mirada** (ojos).
+- **Sincronización** de zonas por grupos (A–D): las zonas enlazadas se mueven en la misma dirección.
+- Modo tiempo real (agarrar, estirar, empujar) y **modo Bucle** con excitadores (seno, pulso, ruido, latido), calentamiento hasta régimen periódico y cierre perfecto del bucle.
+- **Modo Auto**: separa el sujeto, segmenta regiones de color, detecta ojos y crea zonas con su movimiento; nivel de detalle configurable.
+- Zoom (rueda, pellizco, botones, atajos `+ − 0`) y desplazamiento (botón central, `Espacio`+arrastrar, dos dedos).
+- Exportación: GIF, WebM/MP4, secuencia PNG en ZIP (transparente), captura PNG y proyecto JSON (con imagen incrustada opcional).
+- Deshacer/rehacer, vista previa sin superposiciones, interfaz responsive y táctil.
+- Build reproducible a un único `dist/index.html`, pruebas unitarias del motor y pruebas e2e con Playwright, CI en GitHub Actions.

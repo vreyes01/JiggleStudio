@@ -1,0 +1,26 @@
+name: Release
+
+# Al crear una etiqueta vX.Y.Z se publica una release con el HTML autocontenido adjunto.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: La etiqueta debe coincidir con package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: node scripts/build.mjs
+      - run: cp dist/index.html "jiggle-studio-${GITHUB_REF_NAME}.html"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: jiggle-studio-${{ github.ref_name }}.html
+          generate_release_notes: true
