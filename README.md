@@ -1,76 +1,104 @@
 # Jiggle Studio
 
-Anima cualquier imagen con **física de gelatina**: dibuja zonas sobre una ilustración, dales rigidez, rebote o un movimiento automático, y exporta un GIF, un vídeo o una secuencia PNG con transparencia. Todo ocurre **en tu navegador**: sin backend, sin subir archivos.
+**Dale vida a tus ilustraciones.** Jiggle Studio hace que una imagen se mueva como gelatina: el pelo ondea, los ojos parpadean, el cuerpo respira, los pendientes se balancean. Subes una imagen, marcas qué partes se mueven (o dejas que la app lo haga sola) y descargas un GIF, un vídeo o una secuencia PNG con transparencia.
 
-- Física Verlet/XPBD a 120 Hz fijos (malla ~60×60) con restricciones estructurales, de cizalla, de flexión y de volumen.
-- Render WebGL (con alternativa 2D), ratón y táctil (agarrar, estirar, empujar, pellizcar para zoom).
-- **Modo Auto**: detecta el sujeto, sus regiones de color y los ojos, y crea las zonas por ti.
-- **Modo Bucle**: movimiento periódico que cierra perfecto, listo para GIF/WebM/MP4/PNG.
+Funciona **directamente en tu navegador**: no hay que instalar nada, no hay cuentas y **tus imágenes nunca se suben a ningún servidor**.
 
-## Uso rápido
+## Abrir la aplicación
 
-```bash
-git clone https://github.com/vreyes01/JiggleStudio.git
-cd JiggleStudio
-npm run build          # genera dist/index.html (un solo archivo autocontenido)
-```
+- **Online:** https://vreyes01.github.io/JiggleStudio/ *(disponible cuando el sitio esté publicado en GitHub Pages)*
+- **En tu equipo:** descarga `jiggle-studio-vX.Y.Z.html` desde [Releases](https://github.com/vreyes01/JiggleStudio/releases) y ábrelo con doble clic.
 
-Abre `dist/index.html` con doble clic o sírvelo desde cualquier servidor estático. No necesita instalar nada para construir (solo Node ≥ 18).
+Funciona en Chrome, Edge, Firefox y Safari recientes, en ordenador, tablet y móvil.
 
-Para desarrollar: `npm run dev` → http://localhost:5173 (reconstruye al guardar).
-En la carpeta `examples/` hay un proyecto de ejemplo: **Cargar** → `personaje-demo.json`.
+## Tu primera animación en 1 minuto
 
-## Flujo de trabajo
+1. **Abre una imagen**: pulsa *Abrir imagen* o arrástrala a la ventana (PNG, JPG o WEBP; los PNG con fondo transparente se respetan).
+2. Pulsa **Auto**. La app detecta el personaje, separa pelo, rostro y ropa, encuentra los ojos y crea las zonas con su movimiento.
+3. Mira el resultado. Se activa el modo **Bucle**: una animación que se repite sin saltos.
+4. Pulsa **Exportar** y elige el formato.
 
-1. **Imagen** (o arrástrala): PNG, JPG o WEBP; los PNG con transparencia se respetan al exportar.
-2. Pulsa **Auto** para que la app proponga las zonas, o dibújalas tú (`C` círculo, `R` rectángulo, `E` elipse, `P` polígono, `L` lazo).
-3. Ajusta cada zona: *Rigidez, Amortiguación, Masa, Rebote, Borde suave*, tipo **Libre** o **Ancla**, preset (Gelatina, Resorte, Péndulo, Respiración, Viento, Latido, Parpadeo, Mirada) y su **excitador** (seno, pulso, ruido, latido; lineal, radial, giro o aplastar).
-4. Enlaza zonas en un grupo (**Sincronizar movimiento**) para que se muevan en la misma dirección.
-5. En **Bucle**, fija duración y FPS; la app calienta la simulación hasta un movimiento periódico y cierra el bucle.
-6. **Exportar**: GIF, WebM/MP4, PNG-ZIP, captura PNG. **Guardar** crea un proyecto JSON (con la imagen incrustada si quieres).
+> Auto funciona mejor con personajes sobre **fondo liso** o PNG recortados. Con fondos muy cargados puede equivocarse: en ese caso dibuja las zonas a mano (siguiente sección).
+
+## Dibujar tus propias zonas
+
+Una **zona** es la parte de la imagen que se mueve. Elige una herramienta en la barra izquierda y dibuja sobre la imagen:
+
+| Tecla | Herramienta |
+|---|---|
+| `I` | Interactuar: tocar, agarrar y estirar la imagen |
+| `V` | Seleccionar, mover, redimensionar y rotar zonas |
+| `C` `R` `E` | Círculo, rectángulo, elipse |
+| `P` | Polígono (clic en cada vértice, doble clic para cerrar) |
+| `L` | Lazo: dibuja a mano alzada el contorno |
+
+Cada zona puede ser:
+
+- **Libre**: se mueve y rebota (pelo, ropa, orejas…).
+- **Ancla**: se queda quieta y sujeta lo que tiene alrededor (rostro, el nudo de un globo…).
+
+### Elegir cómo se mueve
+
+Con una zona seleccionada, abre la pestaña **Zona**:
+
+- **Presets**: *Gelatina, Resorte, Péndulo, Respiración, Viento, Latido, Parpadeo* y *Mirada*. Empieza por el que más se parezca a lo que quieres.
+- **Rigidez**: cuánto vuelve a su sitio. **Amortiguación**: cuánto tarda en calmarse. **Masa**: lo pesada que se siente. **Rebote**: cuánto rebota al volver. **Borde suave**: lo difuminado que es el límite de la zona.
+- **Excitador**: movimiento automático (suave, de golpe, aleatorio o latido) con su **Período**, **Intensidad** y **Fase**. Para colgar algo (mechón, oreja, pendiente) mueve el punto de giro a su raíz.
+- **Sincronizar movimiento**: enlaza varias zonas en un grupo (A–D) para que se muevan juntas en la misma dirección.
+
+Receta rápida para **ojos**: dibuja una elipse sobre cada ojo, elige el preset *Parpadeo* y enlázalas al mismo grupo.
+Recetas para pelo, gelatina, tela y globo: [Guía de ajustes](docs/GUIA-DE-AJUSTES.md).
+
+## Modos
+
+- **Tiempo real**: la imagen reacciona a tu ratón o dedo. *Clic* = empujón, *arrastrar* = agarrar y estirar. Útil para probar cómo se siente.
+- **Bucle**: la animación se mueve sola y se repite perfectamente. Elige la **duración**, los **FPS** y la **velocidad**; la app prepara el movimiento y lo cierra sin saltos (verás una barra de progreso al recalcular tras un cambio).
+
+## Zoom y desplazamiento
+
+Para trabajar los detalles: **rueda del ratón** (o pellizco en pantalla táctil) para acercar hasta 16×, botones **+ / − / Ajustar** abajo a la derecha, o las teclas `+` `−` `0`. Para moverte: **botón central** del ratón, **`Espacio` + arrastrar** o **dos dedos**.
+
+## Exportar y guardar
+
+| Opción | Resultado |
+|---|---|
+| **GIF** | animación para compartir en cualquier sitio |
+| **WebM / MP4** | vídeo ligero (los formatos disponibles dependen de tu navegador) |
+| **Secuencia PNG (ZIP)** | un PNG por fotograma, con transparencia, para editores de vídeo |
+| **Captura PNG** | una imagen del fotograma actual |
+| **Guardar / Cargar** | proyecto `.json` con tus zonas (puedes incluir la imagen dentro) para seguir más tarde |
+
+Pulsa **Vista previa** para ver el resultado final sin cuadros ni guías.
+Para exportar con fondo transparente usa un PNG transparente y activa *Fondo transparente* en la pestaña Exportar (en GIF la transparencia es de 1 bit: sin bordes suaves).
+
+Prueba rápida: pulsa **Cargar** y abre [`examples/personaje-demo.json`](examples/personaje-demo.json).
+
+## Atajos
 
 | Atajo | Acción |
 |---|---|
-| `I` / `V` | interactuar / seleccionar |
-| `C` `R` `E` `P` `L` | círculo, rectángulo, elipse, polígono, lazo |
 | `Espacio` | reproducir / pausa |
-| Rueda · `+` `−` `0` | zoom · `0` ajusta a la ventana |
-| `Espacio`+arrastrar · botón central · dos dedos | mover la vista |
-| `Ctrl+Z` / `Ctrl+Shift+Z` | deshacer / rehacer |
+| `Ctrl+Z` · `Ctrl+Shift+Z` | deshacer · rehacer |
 | `Ctrl+S` | guardar proyecto |
+| Rueda · `+` `−` `0` | zoom · ajustar a la ventana |
 
-Guía de parámetros para pelo, gelatina, tela y globo: [docs/GUIA-DE-AJUSTES.md](docs/GUIA-DE-AJUSTES.md).
+## Preguntas frecuentes
 
-## Estructura
+**¿Se suben mis imágenes a algún sitio?** No. Todo se procesa en tu navegador. La única conexión externa es la descarga de una librería (`gif.js`) la primera vez que exportas un GIF.
 
-```
-src/
-  index.html        plantilla (marcado de la interfaz)
-  styles/main.css   estilos
-  js/               módulos (se concatenan en orden: 10-core … 80-boot)
-scripts/            build, servidor de desarrollo, runner de pruebas, generador del ejemplo
-tests/unit/         pruebas del motor de física (sin navegador)
-tests/e2e/          pruebas de la app en Chromium (Playwright)
-docs/               arquitectura y guía de ajustes
-examples/           proyecto de ejemplo
-```
+**La imagen no carga.** Usa PNG, JPG o WEBP. Los HEIC/HEIF del iPhone no son compatibles: conviértelos a JPG antes. Si el problema continúa, [abre una incidencia](https://github.com/vreyes01/JiggleStudio/issues) con el mensaje de error y el navegador.
 
-Detalles del diseño: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+**Va lento o se entrecorta.** Baja la *Resolución de malla* o las *Iteraciones del solver* en la pestaña Escena, usa menos zonas, o prueba con una imagen más pequeña.
 
-## Scripts
+**La animación del bucle tiene un salto.** Baja la *Rigidez* o sube la *Amortiguación* de la zona que más se mueve y vuelve a calcular el bucle.
 
-| Comando | Qué hace |
-|---|---|
-| `npm run build` | genera `dist/index.html` |
-| `npm run dev` | servidor local con reconstrucción automática |
-| `npm run check` | valida la sintaxis del conjunto |
-| `npm test` | pruebas unitarias del motor |
-| `npm run test:e2e` | pruebas en navegador (`npx playwright install chromium` la primera vez; `CHROME_PATH` para usar otro Chrome) |
-| `npm run test:all` | todo lo anterior (lo que ejecuta el CI) |
+**Auto no detectó bien el personaje.** Sube o baja el *Detalle del análisis* en la pestaña Escena, prueba con la imagen sin fondo o dibuja las zonas a mano. Siempre puedes editar lo que crea.
 
-## Compatibilidad
+**El GIF sale con bordes duros.** El formato GIF solo admite transparencia total o nula; usa la secuencia PNG o un vídeo WebM si necesitas bordes suaves.
 
-Navegadores modernos con WebGL (Chrome, Edge, Firefox, Safari). Exportar GIF carga `gif.js` desde un CDN la primera vez; WebM/MP4 usa `MediaRecorder` (el formato disponible depende del navegador).
+## Para desarrolladores
+
+Código, build y pruebas: [docs/DESARROLLO.md](docs/DESARROLLO.md) · [Arquitectura](docs/ARQUITECTURA.md) · [Contribuir](CONTRIBUTING.md).
 
 ## Licencia
 
