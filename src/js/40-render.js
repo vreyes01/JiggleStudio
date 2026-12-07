@@ -7,7 +7,7 @@
 class GLRenderer {
   constructor(canvas, opts = {}) {
     this.canvas = canvas; this.kind = 'webgl'; this.opts = opts;
-    const attrs = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: !!opts.preserve };
+    const attrs = { alpha: true, premultipliedAlpha: true, antialias: false, depth: true, stencil: false, preserveDrawingBuffer: !!opts.preserve };
     let gl = null;
     if (!opts.noGL2) gl = canvas.getContext('webgl2', attrs);
     this.v2 = !!gl;
@@ -20,21 +20,21 @@ class GLRenderer {
   }
   _initGL() {
     const gl = this.gl;
-    const vs = 'attribute vec2 a_pos;attribute vec2 a_uv;attribute float a_sh;uniform vec2 u_size;varying vec2 v_uv;varying float v_sh;' +
-      'void main(){vec2 p=a_pos/u_size;gl_Position=vec4(p.x*2.0-1.0,1.0-p.y*2.0,0.0,1.0);v_uv=a_uv;v_sh=a_sh;}';
+    const vs = 'attribute vec2 a_pos;attribute vec2 a_uv;attribute float a_sh;attribute float a_z;uniform vec2 u_size;uniform float u_zs;varying vec2 v_uv;varying float v_sh;' +
+      'void main(){vec2 p=a_pos/u_size;gl_Position=vec4(p.x*2.0-1.0,1.0-p.y*2.0,-clamp(a_z*u_zs,-0.95,0.95),1.0);v_uv=a_uv;v_sh=a_sh;}';
     // v_sh: sombreado del agarre 3D (0 = plano). Luz y brillo especular suaves; el color sigue premultiplicado.
     const fs = 'precision mediump float;uniform sampler2D u_tex;varying vec2 v_uv;varying float v_sh;' +
-      'void main(){vec4 c=texture2D(u_tex,v_uv);float s=clamp(v_sh,-0.7,0.7);float sp=max(s,0.0);' +
+      'void main(){vec4 c=texture2D(u_tex,v_uv);if(c.a<0.02)discard;float s=clamp(v_sh,-0.7,0.7);float sp=max(s,0.0);' +
       'c.rgb=min(c.rgb*(1.0+0.55*s)+c.a*sp*sp*0.5,vec3(c.a));gl_FragColor=c;}';
     const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     const p = this.prog = gl.createProgram();
     gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    this.aPos = gl.getAttribLocation(p, 'a_pos'); this.aUv = gl.getAttribLocation(p, 'a_uv'); this.aSh = gl.getAttribLocation(p, 'a_sh');
+    this.aPos = gl.getAttribLocation(p, 'a_pos'); this.aUv = gl.getAttribLocation(p, 'a_uv'); this.aSh = gl.getAttribLocation(p, 'a_sh'); this.aZ = gl.getAttribLocation(p, 'a_z'); this.uZs = gl.getUniformLocation(p, 'u_zs');
     this.uSize = gl.getUniformLocation(p, 'u_size'); this.uTex = gl.getUniformLocation(p, 'u_tex');
-    this.tex = null; this.posBuf = gl.createBuffer(); this.shBuf = gl.createBuffer(); this._shv = -1; this.uvBuf = gl.createBuffer(); this.idxBuf = gl.createBuffer();
-    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    this.tex = null; this.posBuf = gl.createBuffer(); this.shBuf = gl.createBuffer(); this.zBuf = gl.createBuffer(); this._shv = -1; this.uvBuf = gl.createBuffer(); this.idxBuf = gl.createBuffer();
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);   // la parte elevada del agarre queda siempre por delante
   }
   setImage(src) {
     const gl = this.gl; this._src = src;
@@ -62,21 +62,30 @@ class GLRenderer {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuf); gl.bufferData(gl.ARRAY_BUFFER, world.uv, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferData(gl.ARRAY_BUFFER, count * 8, gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.shBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(count), gl.DYNAMIC_DRAW); this._shv = -1;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.shBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(count), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.zBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(count), gl.DYNAMIC_DRAW); this._shv = -1;
   }
   resize(w, h) { if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } }
   draw(pos) {
     const gl = this.gl; if (!this.tex || !this.nIdx || gl.isContextLost()) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.prog); gl.uniform2f(this.uSize, this.W, this.H);
+    gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.prog); gl.uniform2f(this.uSize, this.W, this.H); gl.uniform1f(this.uZs, 1 / (Math.max(this.W, this.H) * 0.5));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.uTex, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
     gl.enableVertexAttribArray(this.aPos); gl.vertexAttribPointer(this.aPos, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.shBuf);   // sombreado del agarre 3D: solo se sube cuando cambia (el exportador lo ignora)
     const wd = this._world, ver = this.shadeOff || !wd ? 0 : wd.shadeVer;
-    if (ver !== this._shv) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.shadeOff || !wd ? new Float32Array(this.opts.count || (wd ? wd.count : 0)) : wd.shade); this._shv = ver; }
+    const off = this.shadeOff || !wd;
+    if (ver !== this._shv) {
+      const zero = off ? new Float32Array(this.opts.count || (wd ? wd.count : 0)) : null;
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, off ? zero : wd.shade);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.zBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, off ? zero : wd.depth);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.shBuf); this._shv = ver;
+    }
     gl.enableVertexAttribArray(this.aSh); gl.vertexAttribPointer(this.aSh, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.zBuf);
+    gl.enableVertexAttribArray(this.aZ); gl.vertexAttribPointer(this.aZ, 1, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuf);
     gl.enableVertexAttribArray(this.aUv); gl.vertexAttribPointer(this.aUv, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idxBuf);

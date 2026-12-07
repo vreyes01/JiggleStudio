@@ -44,7 +44,7 @@ class World {
     this.vxA = new F64(n); this.vyA = new F64(n); this.tx = new F64(n); this.ty = new F64(n);
     this.uv = new F32(2 * n); this.restDisp = new F32(2 * n); this.disp = new F32(2 * n);
     // elevación 3D del agarre (px hacia el espectador), su velocidad/objetivo y el sombreado resultante por nodo
-    this.lift = new F32(n); this.liftV = new F32(n); this.liftT = new F32(n); this.shade = new F32(n);
+    this.lift = new F32(n); this.liftV = new F32(n); this.liftT = new F32(n); this.shade = new F32(n); this.depth = new F32(n);
     this.liftIdx = null; this.liftOn = false; this.liftC = [0, 0]; this.shadeVer = 0; this.k3d = 1;
     this.dw = new F32(n); this.w = new F32(n); this.kh = new F32(n);
     this.cOut = new F32(n); this.cRet = new F32(n); this.beta = new F32(n);
@@ -414,7 +414,7 @@ class World {
     if (!this.grab && energy < 0.05 * idx.length * 0.01 + 0.02) this._clearLift();
   }
   _clearLift() {
-    if (this.lift) { this.lift.fill(0); this.liftV.fill(0); this.liftT.fill(0); if (this.liftOn) { this.shade.fill(0); this.shadeVer++; } }
+    if (this.lift) { this.lift.fill(0); this.liftV.fill(0); this.liftT.fill(0); if (this.liftOn) { this.shade.fill(0); this.depth.fill(0); this.shadeVer++; } }
     this.liftIdx = null; this.liftOn = false;
   }
   /** Perspectiva (los puntos elevados se agrandan alrededor del cursor) y sombreado por pendiente. Solo sobre `this.disp`. */
@@ -423,7 +423,7 @@ class World {
     const { lift, dw, shade, nx, sx, sy } = this, D = Math.max(this.W, this.H) * 1.1, cx = this.liftC[0], cy = this.liftC[1];
     const Lx = -0.45, Ly = -0.55, Lz = 0.70, k2 = 1.0;
     for (let q = 0; q < idx.length; q++) {
-      const k = idx[q], z = lift[k] * dw[k];
+      const k = idx[q], z = lift[k] * dw[k]; this.depth[k] = z;
       if (z > 1e-3 || z < -1e-3) { const f = D / (D - z); out[2 * k] = cx + (out[2 * k] - cx) * f; out[2 * k + 1] = cy + (out[2 * k + 1] - cy) * f; }
       const zl = k % nx > 0 ? lift[k - 1] : lift[k], zr = k % nx < nx - 1 ? lift[k + 1] : lift[k], zu = k >= nx ? lift[k - nx] : lift[k], zd = k + nx < this.count ? lift[k + nx] : lift[k];
       const gx = (zr - zl) / (2 * sx) * k2, gy = (zd - zu) / (2 * sy) * k2, inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
