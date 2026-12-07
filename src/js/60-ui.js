@@ -128,7 +128,7 @@ function interactDown(e, p) {
   if (S.mode !== 'live' || !S.playing) return;
   const R = S.set.radius;
   world.poke(p.x, p.y, R * 1.5, 5 * S.set.strength);
-  if (S.set.dragMode === 'grab' && world.beginGrab(p.x, p.y, R * 1.4)) { grabOwner = e.pointerId; rec.grab = true; }
+  if (S.set.dragMode === 'grab' && world.beginGrab(p.x, p.y, R * 1.15)) { grabOwner = e.pointerId; rec.grab = true; }
   ovc.style.cursor = 'grabbing';
 }
 /** Fuerzas del puntero sobre la física (se aplican una vez por fotograma). */
@@ -136,7 +136,7 @@ function applyPointers() {
   if (S.tool !== 'interact') return;
   const R = S.set.radius;
   for (const [id, r] of ptrs) {
-    if (id === grabOwner && r.grab) world.updateGrab(r.x, r.y);
+    if (id === grabOwner && r.grab) { world.k3d = (S.set.grab3d == null ? 60 : S.set.grab3d) / 60; world.updateGrab(r.x, r.y); }
     else { const dx = r.x - r.lx, dy = r.y - r.ly; if (dx || dy) world.swipe(r.x, r.y, R, dx, dy, 0.09 * S.set.strength); }
     r.lx = r.x; r.ly = r.y;
   }
@@ -322,6 +322,18 @@ function drawOverlay(pos) {
       g.strokeStyle = r.down ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.38)';
       g.beginPath(); g.arc(r.x, r.y, S.set.radius, 0, TAU); g.stroke();
     }
+    const gr = world.grab;   // retroalimentación del agarre: punto de origen, "cuerda" hasta el cursor y alcance actual
+    if (gr && (gr.dx || gr.dy)) {
+      const hx = gr.ox + gr.dx, hy = gr.oy + gr.dy;
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4 * u; g.beginPath(); g.moveTo(gr.ox, gr.oy); g.lineTo(hx, hy); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.8 * u; g.setLineDash([6 * u, 5 * u]); g.beginPath(); g.moveTo(gr.ox, gr.oy); g.lineTo(hx, hy); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.5 * u;
+      g.beginPath(); g.arc(gr.ox, gr.oy, 3.5 * u, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1.2 * u; g.setLineDash([3 * u, 6 * u]);
+      g.beginPath(); g.arc(hx, hy, gr.reff, 0, TAU); g.stroke();
+      g.restore();
+    }
   }
 }
 function drawZone(g, z, u, sel, editing) {
@@ -497,6 +509,7 @@ function buildScenePane() {
     slider({ label: 'Radio del cursor', min: 20, max: 220, step: 1, value: st.radius, fmt: v => v + ' px', onInput: v => st.radius = v }),
     slider({ label: 'Fuerza', min: 0, max: 3, step: .05, value: st.strength, fmt: v => v.toFixed(2) + '×', onInput: v => st.strength = v }),
     selectField('Al arrastrar', [['grab', 'Agarrar y estirar'], ['push', 'Empujar (barrido)']], st.dragMode, v => st.dragMode = v, 'Con "Empujar" el dedo/ratón solo da fuerza proporcional a su velocidad.'),
+    slider({ label: 'Efecto 3D del agarre', min: 0, max: 100, step: 1, value: st.grab3d, fmt: v => v + ' %', onInput: v => st.grab3d = v, help: 'Cuánto se eleva hacia ti la zona agarrada (perspectiva y sombreado). 0 = plano.' }),
     checkField('Mostrar la malla', st.showMesh, v => st.showMesh = v),
     checkField('Mostrar estadísticas de rendimiento', st.showStats, v => { st.showStats = v; $('#stats').textContent = ''; })));
   pane.append(section('Bucle',

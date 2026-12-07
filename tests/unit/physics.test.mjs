@@ -86,3 +86,21 @@ test('parpadeo: la zona de ojo se aplasta en vertical durante el pulso', () => {
   for (let i = 0; i < 480; i++) { w.step(); min = Math.min(min, h(w.y, w.y)); }
   assert.ok(min < rest * 0.7, `no se cierra lo suficiente: ${min.toFixed(1)} / ${rest.toFixed(1)}`);
 });
+
+test('agarre 3D: el nodo agarrado sigue al cursor, la zona se eleva y se asienta a cero al soltar', () => {
+  const z = zone('ellipse', { cx: 500, cy: 400, w: 700, h: 600, feather: 60 }, 'gelatina'); z.ex.type = 'none';
+  const w = makeWorld([z], 1000, 800, 50); w.reset(); w.exciteOn = false;
+  assert.ok(w.beginGrab(500, 400, 150));
+  for (let i = 0; i < 180; i++) { w.updateGrab(500 + 160 * Math.min(1, i / 60), 400 - 40 * Math.min(1, i / 60)); w.step(); }
+  w.fillDisplay(1);
+  const target = [660, 360]; let best = 1e9, bk = 0;
+  for (let k = 0; k < w.count; k++) { const d = Math.hypot(w.rx[k] - 500, w.ry[k] - 400); if (d < best) { best = d; bk = k; } }
+  assert.ok(Math.hypot(w.disp[2 * bk] - target[0], w.disp[2 * bk + 1] - target[1]) < 25, `el nodo agarrado debe seguir al cursor: (${w.disp[2 * bk].toFixed(0)}, ${w.disp[2 * bk + 1].toFixed(0)})`);
+  assert.ok(Math.max(...w.lift) > 20, 'sin elevación');
+  assert.ok(Math.max(...w.shade) > 0.05 && Math.min(...w.shade) < -0.05, 'sin sombreado');
+  assert.ok(w.grab.reff > 150 * 1.3, 'el alcance debe crecer al estirar: ' + w.grab.reff);
+  // el desplazamiento va hacia el lado del arrastre (derecha y algo arriba)
+  assert.ok(w.disp[2 * bk] > 560 && w.disp[2 * bk + 1] < 400);
+  w.endGrab(); for (let i = 0; i < 600; i++) w.step();
+  assert.equal(w.liftOn, false, 'la elevación debería asentarse'); assert.equal(Math.max(...w.lift), 0); assert.ok(finite(w));
+});

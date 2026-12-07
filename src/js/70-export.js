@@ -35,7 +35,7 @@ function makeExporter(maxSide) {
   W = Math.max(2, W & ~1); H = Math.max(2, H & ~1);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const r = createRenderer(cv, { preserve: true });
-  r.setImage(prescale(S.img.work, Math.max(W, H))); r.setMesh(world); r.resize(W, H);
+  r.setImage(prescale(S.img.work, Math.max(W, H))); r.setMesh(world); r.resize(W, H); r.shadeOff = true;   // el bucle exportado no lleva el sombreado del agarre en vivo
   const comp = document.createElement('canvas'); comp.width = W; comp.height = H;
   const g = comp.getContext('2d', { willReadFrequently: true });
   return {
@@ -199,7 +199,7 @@ async function exportPNGZip() {
 /* =====================================================================
    PROYECTO · guardar y cargar (JSON)
    ===================================================================== */
-const SAVED_SETTINGS = ['meshN', 'iters', 'loopDur', 'fps', 'warm', 'radius', 'strength', 'dragMode', 'exciters', 'expFormat', 'expSize', 'expBg', 'expTransparent', 'expReps', 'autoDetail', 'gifQuality'];
+const SAVED_SETTINGS = ['meshN', 'iters', 'loopDur', 'fps', 'warm', 'radius', 'strength', 'dragMode', 'exciters', 'expFormat', 'expSize', 'expBg', 'expTransparent', 'expReps', 'autoDetail', 'gifQuality', 'grab3d'];
 async function saveProject() {
   if (!S.img) return;
   let include = false;

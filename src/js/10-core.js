@@ -12,6 +12,8 @@ const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
+const smooth01 = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); };
+const smoother01 = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * t * (t * (6 * t - 15) + 10); };
 const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 const rad = d => d * Math.PI / 180;
 const deg = r => r * 180 / Math.PI;
@@ -40,7 +42,7 @@ const S = {
     loopDur: 4, fps: 30, warm: 6,
     radius: 70, strength: 1, dragMode: 'grab',
     autoDetail: 2, exciters: true, showZones: true, showMesh: false, showStats: false, preview: false,
-    expFormat: 'gif', expSize: 640, expBg: '#ffffff', expTransparent: false, expReps: 2, gifQuality: 'balanced'
+    expFormat: 'gif', expSize: 640, expBg: '#ffffff', expTransparent: false, expReps: 2, gifQuality: 'balanced', grab3d: 60
   }
 };
 

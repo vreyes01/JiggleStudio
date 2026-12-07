@@ -25,6 +25,10 @@ Aplicación de una sola página sin dependencias de ejecución. `scripts/build.m
 - **Excitadores**: desplazan el objetivo del resorte (lineal, radial, giro, aplastar para el parpadeo) con ondas seno, pulso, ruido o latido. El período se ajusta a `T/n` para que el bucle cierre.
 - **Sincronía**: cada zona libre de un grupo toma como objetivo el desplazamiento medio de las demás (ganancia < 1, así no se realimentan).
 
+## Agarre y estiramiento 3D
+
+`beginGrab` recoge los nodos hasta 1,9 R del punto agarrado; cada paso del solver arrastra cada nodo con peso `smoother(1 − d/R_eff)`, donde `R_eff` crece de R a 1,75 R conforme se estira. Cada nodo tiene además una **elevación** `z` (muelle amortiguado hacia un objetivo `peso · 0,62 R`) que al soltar vuelve a 0 con un pequeño rebote. En `fillDisplay` los puntos elevados se agrandan alrededor del cursor con una perspectiva simple (`f = D / (D − z)`) y por pendiente se calcula un valor de sombreado que el shader usa para luz y brillo suaves. El exportador no aplica ese sombreado.
+
 ## Bucle perfecto
 
 `bakeLoop` calienta el mundo hasta que el residuo entre ciclos baja de ~0,2 px (o agota los ciclos), graba `N = T·60` fotogramas maestros solo de los nodos activos, reparte con `smoothstep` el pequeño residuo entre último y primer fotograma e interpola linealmente para reproducir y exportar a cualquier FPS. Los cambios de zonas reinician el horneado con un *debounce* de 450 ms reutilizando el estado caliente.

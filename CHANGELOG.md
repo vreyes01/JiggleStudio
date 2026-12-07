@@ -7,6 +7,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Mejorado
 - **Exportación de GIF rehecha** con un codificador propio: paleta global (sin parpadeo de color), fotogramas diferenciales, LZW optimizado, tres niveles de calidad y **sin dependencias de red** (antes cargaba `gif.js` desde un CDN).
 
+### Mejorado
+- **Herramienta de agarre**: el área agarrada sigue al cursor con una caída suave y su alcance crece al estirar; se eleva hacia el espectador con perspectiva y sombreado 3D (control *Efecto 3D del agarre*), con un pequeño rebote al soltar. El cursor muestra el punto de origen, la cuerda hasta el cursor y el alcance real.
+
 ### Cambiado
 - El botón **Auto** ya no cambia automáticamente al modo Bucle: conserva el modo actual.
 

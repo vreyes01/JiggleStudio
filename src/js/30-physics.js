@@ -43,6 +43,9 @@ class World {
     this.x = new F64(n); this.y = new F64(n); this.px = new F64(n); this.py = new F64(n);
     this.vxA = new F64(n); this.vyA = new F64(n); this.tx = new F64(n); this.ty = new F64(n);
     this.uv = new F32(2 * n); this.restDisp = new F32(2 * n); this.disp = new F32(2 * n);
+    // elevación 3D del agarre (px hacia el espectador), su velocidad/objetivo y el sombreado resultante por nodo
+    this.lift = new F32(n); this.liftV = new F32(n); this.liftT = new F32(n); this.shade = new F32(n);
+    this.liftIdx = null; this.liftOn = false; this.liftC = [0, 0]; this.shadeVer = 0; this.k3d = 1;
     this.dw = new F32(n); this.w = new F32(n); this.kh = new F32(n);
     this.cOut = new F32(n); this.cRet = new F32(n); this.beta = new F32(n);
     this.kE = new F32(n); this.vol = new F32(n);
@@ -80,7 +83,7 @@ class World {
     for (let k = 0; k < n; k++) { this.x[k] = this.px[k] = this.rx[k]; this.y[k] = this.py[k] = this.ry[k]; }
     this.vxA.fill(0); this.vyA.fill(0); this.disp.set(this.restDisp);
     if (this.lamE) this.lamE.fill(0); if (this.lamC) this.lamC.fill(0);
-    this.t = 0; this.grab = null;
+    this.t = 0; this.grab = null; this._clearLift();
   }
 
   /* ---------- reconstrucción a partir de las zonas ---------- */
@@ -205,6 +208,7 @@ class World {
   step() {
     const { x, y, px, py, rx, ry, act, nAct, kh, cOut, cRet, w, tx, ty } = this;
     const dt2 = DT * DT;
+    if (this.liftOn) this._stepLift();
     const useEx = this.exciteOn && this.exc.length > 0, useSync = this.syncZ.length > 1;
     const useT = useEx || useSync;
     if (useT) { tx.fill(0); ty.fill(0); }
@@ -336,6 +340,7 @@ class World {
       out[2 * i] = rx[i] + d * (xi - rx[i]);
       out[2 * i + 1] = ry[i] + d * (yi - ry[i]);
     }
+    if (this.liftOn && out === this.disp) this._applyLift(out);
     return out;
   }
 
@@ -364,28 +369,67 @@ class World {
       this.px[k] -= ddx / d * f; this.py[k] -= ddy / d * f;
     }
   }
+  /** Agarra la imagen en (cx, cy). Los nodos cercanos siguen al cursor con una caída suave (mayor radio cuanto más se estira). */
   beginGrab(cx, cy, R) {
-    const [i0, i1, j0, j1] = this._range(cx, cy, R), R2 = R * R, gi = [], gw = [];
+    const RM = R * 1.9, [i0, i1, j0, j1] = this._range(cx, cy, RM), RM2 = RM * RM, gi = [], gd = [];
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * this.nx + i; if (!(this.w[k] > 0)) continue;
       const ddx = this.rx[k] + (this.x[k] - this.rx[k]) * this.dw[k] - cx, ddy = this.ry[k] + (this.y[k] - this.ry[k]) * this.dw[k] - cy, d2 = ddx * ddx + ddy * ddy;
-      if (d2 >= R2) continue;
-      const q = 1 - d2 / R2; gi.push(k); gw.push(q * q);
+      if (d2 >= RM2) continue;
+      gi.push(k); gd.push(Math.sqrt(d2));
     }
     if (!gi.length) return false;
-    const n = gi.length, g = { gi: Int32Array.from(gi), gw: Float32Array.from(gw), x0: new Float64Array(n), y0: new Float64Array(n), ox: cx, oy: cy, dx: 0, dy: 0 };
+    const n = gi.length, g = { gi: Int32Array.from(gi), d0: Float32Array.from(gd), wt: new Float32Array(n), x0: new Float64Array(n), y0: new Float64Array(n), R, reff: R, eng: 0, ox: cx, oy: cy, dx: 0, dy: 0 };
     for (let q = 0; q < n; q++) { g.x0[q] = this.x[gi[q]]; g.y0[q] = this.y[gi[q]]; }
+    // los nodos de un agarre anterior que aún se están asentando se conservan en la lista de elevación
+    const mark = new Uint8Array(this.count), all = [];
+    for (const k of gi) { mark[k] = 1; all.push(k); }
+    if (this.liftIdx) for (const k of this.liftIdx) if (!mark[k]) { mark[k] = 1; all.push(k); }
+    this.liftIdx = Int32Array.from(all); this.liftOn = true; this.liftC = [cx, cy];
     this.grab = g; return true;
   }
   updateGrab(cx, cy) { if (this.grab) { this.grab.dx = cx - this.grab.ox; this.grab.dy = cy - this.grab.oy; } }
-  endGrab() { this.grab = null; }
+  endGrab() { if (this.grab && this.liftIdx) for (const k of this.liftIdx) this.liftT[k] = 0; this.grab = null; }
   _applyGrab() {
-    const g = this.grab, x = this.x, y = this.y, dw = this.dw;
+    const g = this.grab, x = this.x, y = this.y, dw = this.dw, dist = Math.hypot(g.dx, g.dy), R = g.R;
+    // estirar más → el área afectada crece y la elevación aumenta (con un mínimo para que "agarrar" ya se note)
+    const s = smooth01(dist / (R * 1.25)); g.reff = R * (1 + 0.75 * s); g.eng = 0.4 + 0.6 * smooth01(dist / (R * 1.1));
+    const lmax = R * 0.62 * g.eng * this.k3d;
     for (let q = 0; q < g.gi.length; q++) {
-      const i = g.gi[q], gain = g.gw[q] / Math.max(0.35, dw[i]);
-      x[i] += (g.x0[q] + g.dx * gain - x[i]) * 0.35;
-      y[i] += (g.y0[q] + g.dy * gain - y[i]) * 0.35;
+      const i = g.gi[q], wq = smoother01(1 - g.d0[q] / g.reff); g.wt[q] = wq;
+      const gain = wq / Math.max(0.35, dw[i]);
+      x[i] += (g.x0[q] + g.dx * gain - x[i]) * 0.4;
+      y[i] += (g.y0[q] + g.dy * gain - y[i]) * 0.4;
+      this.liftT[i] = wq * lmax;
     }
+    this.liftC[0] = g.ox + g.dx; this.liftC[1] = g.oy + g.dy;
+  }
+  /** Elevación hacia el espectador: muelle amortiguado por nodo (rebota un poco al soltar). */
+  _stepLift() {
+    const idx = this.liftIdx, z = this.lift, v = this.liftV, T = this.liftT, W2 = 26 * 26, C = 2 * 0.5 * 26; let energy = 0;
+    for (let q = 0; q < idx.length; q++) {
+      const k = idx[q]; v[k] += ((T[k] - z[k]) * W2 - C * v[k]) * DT; z[k] += v[k] * DT;
+      energy += Math.abs(z[k]) + Math.abs(v[k]) * 0.05;
+    }
+    if (!this.grab && energy < 0.05 * idx.length * 0.01 + 0.02) this._clearLift();
+  }
+  _clearLift() {
+    if (this.lift) { this.lift.fill(0); this.liftV.fill(0); this.liftT.fill(0); if (this.liftOn) { this.shade.fill(0); this.shadeVer++; } }
+    this.liftIdx = null; this.liftOn = false;
+  }
+  /** Perspectiva (los puntos elevados se agrandan alrededor del cursor) y sombreado por pendiente. Solo sobre `this.disp`. */
+  _applyLift(out) {
+    const idx = this.liftIdx; if (!idx) return;
+    const { lift, dw, shade, nx, sx, sy } = this, D = Math.max(this.W, this.H) * 1.1, cx = this.liftC[0], cy = this.liftC[1];
+    const Lx = -0.45, Ly = -0.55, Lz = 0.70, k2 = 1.0;
+    for (let q = 0; q < idx.length; q++) {
+      const k = idx[q], z = lift[k] * dw[k];
+      if (z > 1e-3 || z < -1e-3) { const f = D / (D - z); out[2 * k] = cx + (out[2 * k] - cx) * f; out[2 * k + 1] = cy + (out[2 * k + 1] - cy) * f; }
+      const zl = k % nx > 0 ? lift[k - 1] : lift[k], zr = k % nx < nx - 1 ? lift[k + 1] : lift[k], zu = k >= nx ? lift[k - nx] : lift[k], zd = k + nx < this.count ? lift[k + nx] : lift[k];
+      const gx = (zr - zl) / (2 * sx) * k2, gy = (zd - zu) / (2 * sy) * k2, inv = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+      shade[k] = ((-gx * Lx - gy * Ly + Lz) * inv - Lz) * 1.2;
+    }
+    this.shadeVer++;
   }
   /** Sacudida aleatoria: campo de velocidades suave + golpes. */
   shake(power = 1) {
